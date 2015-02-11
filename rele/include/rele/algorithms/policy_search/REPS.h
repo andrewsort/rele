@@ -24,7 +24,15 @@
 #ifndef REPS_H_
 #define REPS_H_
 
+namespace ReLe
+{
 
 
+class TabularREPS
+{
+
+};
+
+}
 
 #endif /* REPS_H_ */
