@@ -29,7 +29,6 @@
 #include "nonparametric/TabularPolicy.h"
 
 #include <nlopt.hpp>
-#include <map>
 
 namespace ReLe
 {
@@ -81,7 +80,7 @@ private:
 
     nlopt::opt optimizator;
 
-    //debug
+    //debug TODO togliere
     int iteration;
 
 };
