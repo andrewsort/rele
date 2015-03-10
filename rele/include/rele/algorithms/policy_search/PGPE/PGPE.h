@@ -149,11 +149,13 @@ class PGPE: public Agent<ActionC, StateC>
     typedef Agent<ActionC, StateC> Base;
 public:
     PGPE(DifferentiableDistribution& dist, ParametricPolicy<ActionC, StateC>& policy,
-         unsigned int nbEpisodes, unsigned int nbPolicies, double step_length)
+         unsigned int nbEpisodes, unsigned int nbPolicies,
+         double step_length, bool baseline = true, int reward_obj = 0)
         : dist(dist), policy(policy),
           nbEpisodesToEvalPolicy(nbEpisodes), nbPoliciesToEvalMetap(nbPolicies),
-          runCount(0), epiCount(0), polCount(0), df(1.0), step_length(step_length), useDirection(false)/*,
-          logger(false, "PGPE_tracelog_r0_p0_e0.txt")*/
+          runCount(0), epiCount(0), polCount(0), df(1.0), step_length(step_length), useDirection(false),
+          Jep (0.0), Jpol(0.0), rewardId(reward_obj),
+          useBaseline(baseline)
     {
         // create statistic for first iteration
         PGPEIterationStats trace;
@@ -168,11 +170,13 @@ public:
 public:
     void initEpisode(const StateC& state, ActionC& action)
     {
-        //        std::cout << "##InitEpisode" << std::endl;
-        df = 1.0;    //reset discount factor
+        df  = 1.0;    //reset discount factor
+        Jep = 0.0;    //reset J of current episode
+
         if (epiCount == 0)
         {
-            Jep.zeros();
+            //a new policy is considered
+            Jpol = 0.0;
 
             //obtain new parameters
             arma::vec new_params = dist();
@@ -196,48 +200,64 @@ public:
 
     void sampleAction(const StateC& state, ActionC& action)
     {
-        // TODO CONTROLLARE ASSEGNAMENTO
-        arma::vec vect = policy(state);
-        action.copy_vec(vect);
-        //        for (int i = 0; i < vect.n_elem; ++i)
-        //            action[i] = vect[i];
+        typename action_type<ActionC>::type_ref u = action;
+        u = policy(state);
+    }
+
+
+    template<class FiniteAction>
+    void sampleAction(const StateC& state, FiniteAction& action)
+    {
+        unsigned int u = policy(state);
+        action.setActionN(u);
     }
 
     void step(const Reward& reward, const StateC& nextState, ActionC& action)
     {
-        //logger.log(cAction,nextState,reward,0);
-
-
-        for (int i = 0; i < Jep.n_elem; ++i)
-            Jep[i] += df * reward[i];
+        //calculate current J value
+        Jep += df * reward[rewardId];
+        //update discount factor
         df *= Base::task.gamma;
-        // TODO CONTROLLARE ASSEGNAMENTO
-        arma::vec vect = policy(nextState);
-        for (int i = 0; i < vect.n_elem; ++i)
-            action[i] = vect[i];
 
+        typename action_type<ActionC>::type_ref u = action;
+        u = policy(nextState);
+
+        //save action for logging operations
+        cAction = action;
+    }
+
+
+    template<class FiniteAction>
+    void step(const Reward& reward, const StateC& nextState, FiniteAction& action)
+    {
+        //calculate current J value
+        Jep += df * reward[rewardId];
+        //update discount factor
+        df *= Base::task.gamma;
+
+        unsigned int u = policy(nextState);
+        action.setActionN(u);
+
+        //save action for logging operations
         cAction = action;
 
     }
 
     virtual void endEpisode(const Reward& reward)
     {
-        //        std::cout << "###End Episode (reward " << reward[0] << ")" << std::endl;
-        for (int i = 0; i < Jep.n_elem; ++i)
-            Jep[i] += df * reward[i];
+        //add last contribute
+        Jep += df * reward[rewardId];
+        //perform remaining operation
         this->endEpisode();
 
-        //logger.log(reward);
     }
 
     virtual void endEpisode()
     {
 
-        //logger.log();
-        //        std::cout << "###End Episode (no reward)" << std::endl;
+        Jpol += Jep;
+        Jep = 0.0;
 
-        const arma::vec& theta = policy.getParameters();
-        arma::vec dlogdist = dist.difflog(theta); //\nabla \log D(\theta|\rho)
         //        std::cerr << "diffObjFunc: ";
         //        std::cerr << diffObjFunc[0].t();
         //        std::cout << "DLogDist(rho):";
@@ -248,60 +268,22 @@ public:
         //save actual policy performance
         int dim = traces.size() - 1;
         PGPEPolicyIndividual& polind = traces[dim].individuals[polCount];
-        polind.Jvalues[epiCount] = Jep[0];
-        for (int i = 0, ie = dlogdist.n_elem; i < ie; ++i)
-            polind.difflog(i, epiCount) = dlogdist(i);
-
-
-        for (int i = 0; i < Jep.n_elem; ++i)
-            diffObjFunc[i] += dlogdist*Jep[i];
-
+        polind.Jvalues[epiCount] = Jep;
 
         //last episode is the number epiCount+1
         epiCount++;
         //check evaluation of actual policy
         if (epiCount == nbEpisodesToEvalPolicy)
         {
-            ++polCount; //until now polCount policies have been analyzed
-            epiCount = 0;
+            afterPolicyEstimate();
         }
+
 
         if (polCount == nbPoliciesToEvalMetap)
         {
-
-            //update meta-distribution
-            diffObjFunc[0] /= polCount;
-            //save gradient
-            //            std::cout << "diffObj: " << diffObjFunc[0].t();
-            traces[dim].metaGradient = diffObjFunc[0];
-
-            //use normalization?
-            if (useDirection)
-                diffObjFunc[0] = arma::normalise(diffObjFunc[0]);
-
-            //set step length
-            diffObjFunc[0] *= step_length;
-
-            //update meta distribution
-            dist.update(diffObjFunc[0]);
-
-
-            //            std::cout << "diffObj: " << diffObjFunc[0].t();
-            //            std::cout << "Parameters:\n" << std::endl;
-            //            std::cout << dist.getParameters() << std::endl;
-
-
-            //reset counters and gradient
-            polCount = 0;
-            epiCount = 0;
-            runCount++;
-            for (int i = 0; i < Base::task.rewardDim; ++i)
-                diffObjFunc[i].zeros();
-
-            // create statistic for first iteration
-            PGPEIterationStats trace;
-            trace.metaParams = dist.getParameters();
-            traces.push_back(trace);
+            //all policies have been evaluated
+            //conclude gradient estimate and update the distribution
+            afterMetaParamsEstimate();
         }
     }
 
@@ -327,11 +309,87 @@ public:
 protected:
     void init()
     {
-        Jep = arma::vec(Base::task.rewardDim, arma::fill::zeros);
-        for (int i = 0; i < Base::task.rewardDim; ++i)
-            diffObjFunc.push_back(arma::vec(policy.getParametersSize(), arma::fill::zeros));
+        int dp = policy.getParametersSize();
+        diffObjFunc = arma::vec(dp, arma::fill::zeros);
+        history_dlogsist.assign(nbPoliciesToEvalMetap, diffObjFunc);
+        history_J = arma::vec(nbPoliciesToEvalMetap, arma::fill::zeros);
+    }
 
-        assert(Base::task.rewardDim == 1);
+    void afterPolicyEstimate()
+    {
+        //average over episodes
+        Jpol /= nbEpisodesToEvalPolicy;
+        history_J[polCount] = Jpol;
+
+        //compute gradient log distribution
+        const arma::vec& theta = policy.getParameters();
+        arma::vec dlogdist = dist.difflog(theta); //\nabla \log D(\theta|\rho)
+
+        //compute baseline
+        double norm2G2 = arma::norm(dlogdist,2);
+        norm2G2 *= norm2G2;
+        history_dlogsist[polCount] = dlogdist; //save gradients for late processing
+        b_num += Jpol * norm2G2;
+        b_den += norm2G2;
+
+
+        //--------- save value of distgrad
+        int dim = traces.size() - 1;
+        PGPEPolicyIndividual& polind = traces[dim].individuals[polCount];
+        polind.difflog = dlogdist;
+        //---------
+
+        ++polCount; //until now polCount policies have been analyzed
+        epiCount = 0;
+        Jpol = 0.0;
+    }
+
+    void afterMetaParamsEstimate()
+    {
+
+        //compute baseline
+        double baseline = (b_den != 0 && useBaseline) ? b_num/b_den : 0.0;
+
+        diffObjFunc.zeros();
+        fisherMtx.zeros();
+        //Estimate gradient and Fisher information matrix
+        for (int i = 0; i < polCount; ++i)
+        {
+            diffObjFunc += history_dlogsist[i] * (history_J[i] - baseline);
+        }
+        diffObjFunc /= polCount;
+
+
+        //--------- save value of distgrad
+        int dim = traces.size() - 1;
+        traces[dim].metaGradient = diffObjFunc;
+        //---------
+
+        if (useDirection)
+            diffObjFunc = arma::normalise(diffObjFunc);
+        diffObjFunc *= step_length;
+
+        //update meta distribution
+        dist.update(diffObjFunc);
+
+
+        //            std::cout << "diffObj: " << diffObjFunc[0].t();
+        //            std::cout << "Parameters:\n" << std::endl;
+        //            std::cout << dist.getParameters() << std::endl;
+
+
+        //reset counters and gradient
+        polCount = 0;
+        epiCount = 0;
+        runCount++;
+
+        b_num = 0.0;
+        b_den = 0.0;
+
+        // create statistic for first iteration
+        PGPEIterationStats trace;
+        trace.metaParams = dist.getParameters();
+        traces.push_back(trace);
     }
 
 private:
@@ -340,11 +398,17 @@ private:
     unsigned int nbEpisodesToEvalPolicy, nbPoliciesToEvalMetap;
     unsigned int runCount, epiCount, polCount;
     double df, step_length;
-    arma::vec Jep;
-    std::vector<arma::vec> diffObjFunc;
-    bool useDirection;
+    double Jep, Jpol;
+    int rewardId;
+    arma::vec diffObjFunc;
+    double b_num, b_den;
+    arma::mat fisherMtx;
+    std::vector<arma::vec> history_dlogsist;
+    arma::vec history_J;
+
+
+    bool useDirection, useBaseline;
     PGPEStatistics traces;
-    //Logger<ActionC,StateC> logger;
     ActionC cAction;
 
 };
