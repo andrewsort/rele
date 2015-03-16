@@ -161,7 +161,7 @@ public:
     enum outType {TRANS, AGENT, ALL};
 
     WriteStrategy(const std::string& path, outType outputType = ALL) :
-        transitionPath(path), agentDataPath(path)
+        transitionPath(path), agentDataPath(addAgentOutputSuffix(path)), first(true)
     {
         if (outputType == TRANS)
         {
@@ -181,7 +181,7 @@ public:
     }
 
     WriteStrategy(const std::string& transitionPath, const std::string& agentDataPath) :
-        transitionPath(transitionPath), agentDataPath(agentDataPath), first(true)
+        transitionPath(transitionPath), agentDataPath(agentDataPath), first(true),
         writeTransitions(true), writeAgentData(true)
     {
     }
@@ -191,29 +191,29 @@ public:
     {
         if (writeTransitions)
         {
-    	std::ofstream ofs(transitionPath, std::ios_base::app);
+            std::ofstream ofs(transitionPath, std::ios_base::app);
 
-        if(first)
-        {
-            Transition<ActionC, StateC>& sample = samples[0];
-            ofs << sample.x.serializedSize()  << ", "
-                << sample.u.serializedSize()  << ", "
-                << sample.r.size()  << std::endl;
+            if(first)
+            {
+                Transition<ActionC, StateC>& sample = samples[0];
+                ofs << sample.x.serializedSize()  << ", "
+                    << sample.u.serializedSize()  << ", "
+                    << sample.r.size()  << std::endl;
 
-            first = false;
-        }
+                first = false;
+            }
 
-        size_t total = samples.size();
-        size_t index = 0;
+            size_t total = samples.size();
+            size_t index = 0;
             for(auto& sample : samples)
             {
-        	index++;
+                index++;
                 ofs << sample.x  << ", "
                     << sample.u  << ", "
                     << sample.xn << ", "
-                << sample.r  << ", "
-                << sample.xn.isAbsorbing() << ", "
-                << (index == total) << std::endl;
+                    << sample.r  << ", "
+                    << sample.xn.isAbsorbing() << ", "
+                    << (index == total) << std::endl;
             }
 
             ofs.close();
