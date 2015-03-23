@@ -128,10 +128,10 @@ int main(int argc, char *argv[])
 
     ReLe::Core<DenseAction, DenseState> core(mdp, agent);
     core.getSettings().loggerStrategy = new WriteStrategy<DenseAction, DenseState>(
-                fm.addPath("Nls.log"),
-                WriteStrategy<DenseAction, DenseState>::AGENT,
-                true /*delete file*/
-                );
+        fm.addPath("Nls.log"),
+        WriteStrategy<DenseAction, DenseState>::AGENT,
+        true /*delete file*/
+    );
 
     int horiz = mdp.getSettings().horizon;
     core.getSettings().episodeLenght = horiz;
@@ -166,11 +166,11 @@ int main(int argc, char *argv[])
     cout << core.runBatchTest(1000) << endl;
 
     //--- collect some trajectories
-    const std::string testOutfile = "nls_bbo_final_trajectories.csv";
     core.getSettings().loggerStrategy = new WriteStrategy<DenseAction, DenseState>(
-                testOutfile, WriteStrategy<DenseAction, DenseState>::TRANS,
-                true /*delete file*/
-                );
+        fm.addPath("NlsFinal.log"),
+        WriteStrategy<DenseAction, DenseState>::TRANS,
+        true /*delete file*/
+    );
     for (int n = 0; n < 100; ++n)
         core.runTestEpisode();
     //---
