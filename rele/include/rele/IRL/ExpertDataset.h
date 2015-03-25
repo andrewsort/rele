@@ -31,8 +31,8 @@ template<class StateC>
 class ExpertDataset
 {
 public:
-	ExpertDataset();
-	arma::mat computefeatureExpectation(AbstractBasisMatrix& basis, double gamma = 1);
+    ExpertDataset();
+    arma::mat computefeatureExpectation(AbstractBasisMatrix& basis, double gamma = 1);
 
 private:
 
