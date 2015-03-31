@@ -83,16 +83,16 @@ int main(int argc, char *argv[])
     //----- ParametricLogisticNormal
     //    ParametricLogisticNormal dist(mean, zeros(nparams), 1);
     //----- ParametricCholeskyNormal
-    arma::mat cov(nparams, nparams, arma::fill::eye);
-    mat cholMtx = chol(cov);
-    ParametricCholeskyNormal dist(mean, cholMtx);
+//    arma::mat cov(nparams, nparams, arma::fill::eye);
+//    mat cholMtx = chol(cov);
+//    ParametricCholeskyNormal dist(mean, cholMtx);
     //----- ParametricDiagonalNormal
-    //    vec sigmas(nparams, fill::ones);
-    //    ParametricDiagonalNormal dist(mean, sigmas);
+    vec sigmas(nparams, fill::ones);
+    ParametricDiagonalNormal dist(mean, sigmas);
     //-----
     //---
 
-    int nbepperpol = 1, nbpolperupd = 40;
+    int nbepperpol = 1, nbpolperupd = 100;
     bool usebaseline = true;
     //    PGPE<DenseAction, DenseState> agent(dist, policy, nbepperpol, nbpolperupd, 0.05, usebaseline);
     //    agent.setNormalization(true);
@@ -114,7 +114,7 @@ int main(int argc, char *argv[])
     int horiz = mdp.getSettings().horizon;
     core.getSettings().episodeLenght = horiz;
 
-    int nbUpdates = 400;
+    int nbUpdates = 1000;
     int episodes  = nbUpdates*nbepperpol*nbpolperupd;
     double every, bevery;
     every = bevery = 0.1; //%
