@@ -217,13 +217,21 @@ int main(int argc, char *argv[])
                 rewardId);
         sprintf(outputname, "nls_gsb.log");
     }
-    else if (strcmp(alg, "ng") == 0)
+    else if (strcmp(alg, "natg") == 0)
     {
-        cout << "NaturalPGAlgorithm BASELINE" << endl;
-        bool usebaseline = false;
-        agent = new NaturalPGAlgorithm<DenseAction, DenseState>(policy, nbepperpol,
+        cout << "NaturalGPOMDPAlgorithm BASELINE" << endl;
+        bool usebaseline = true;
+        agent = new NaturalGPOMDPAlgorithm<DenseAction, DenseState>(policy, nbepperpol,
                 mdp.getSettings().horizon, config.stepLength, usebaseline, rewardId);
-        sprintf(outputname, "nls_ng.log");
+        sprintf(outputname, "nls_natg.log");
+    }
+    else if (strcmp(alg, "natr") == 0)
+    {
+        cout << "NaturalREINFORCEAlgorithm BASELINE" << endl;
+        bool usebaseline = true;
+        agent = new NaturalREINFORCEAlgorithm<DenseAction, DenseState>(policy, nbepperpol,
+                config.stepLength, usebaseline, rewardId);
+        sprintf(outputname, "nls_natr.log");
     }
     else if (strcmp(alg, "enac") == 0)
     {
