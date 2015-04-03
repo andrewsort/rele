@@ -11,25 +11,37 @@ algorithms{1} = 'r';
 algorithms{2} = 'g';
 algorithms{3} = 'rb';
 algorithms{4} = 'gb';
+algorithms{5} = 'ng';
+algorithms{6} = 'enac';
 
 nbEpisodes = 50;
-nbUpdates  = 1000;
+nbUpdates  = 400;
 stepLength = 0.001;
 
-prog = '/home/matteo/Projects/github/ReLe/rele-build/nls_PG';
-args = [num2str(nbUpdates), ' ', num2str(nbEpisodes), ...
-    ' ', num2str(stepLength)];
+domain = 'nls';
+
+prog = ['/home/matteo/Projects/github/ReLe/rele-build/',domain,'_PG'];
+
 
 figure(1);
 hold on;
 J = zeros(nbUpdates,length(algorithms));
 for i = 1 : length(algorithms)
+    
+    if strcmp(algorithms{i}, 'ng')
+        args = [num2str(nbUpdates), ' ', num2str(nbEpisodes), ...
+            ' ', '0.1'];
+    else
+        args = [num2str(nbUpdates), ' ', num2str(nbEpisodes), ...
+            ' ', num2str(stepLength)];
+    end
+    
     cmd = [prog, ' ', algorithms{i}, ' ', args];
     status = system(cmd);
     
     %% show results
     disp('Reading agent data...')
-    csv = csvread(['/tmp/ReLe/Nls/PG/Nls_',algorithms{i},'_agentData.log']);
+    csv = csvread(['/tmp/ReLe/',domain,'/PG/',domain,'_',algorithms{i},'_agentData.log']);
     
     disp('Organizing data...')
     
@@ -50,20 +62,23 @@ for i = 1 : length(algorithms)
         J_history = [J_history, data(k).J'];
     end
     
-    %     plot(J(:,i));
-    shadedErrorBar(1:size(J_history,2), ...
-        mean(J_history), ...
-        2*sqrt(diag(cov(J_history))), ...
-        {'LineWidth', 2'}, 1);
-    legend(algorithms{i});
+%     %     plot(J(:,i));
+%     shadedErrorBar(1:size(J_history,2), ...
+%         mean(J_history), ...
+%         2*sqrt(diag(cov(J_history))), ...
+%         {'LineWidth', 2'}, 1);
+%     legend(algorithms{i});
 end
 hold off;
+%%
 figure(2);
 hold on;
 for i = 1:length(algorithms)
-    plot(J(:,i))
+    plot(J(:,i), 'Linewidth', 1.5)
+%     disp(algorithms{i})
+%     pause
 end
-legend(algorithms);
+legend(algorithms, 'location', 'northwest');
 hold off;
 
 %% Plot results
