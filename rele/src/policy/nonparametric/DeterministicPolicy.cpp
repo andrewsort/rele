@@ -30,15 +30,15 @@ namespace ReLe
 
 unsigned int DeterministicPolicy::operator()(size_t state)
 {
-	return pi(state);
+    return pi(state);
 }
 
 double DeterministicPolicy::operator()(size_t state, unsigned int action)
 {
-	if(action == pi(state))
-		return 1.0;
-	else
-		return 0.0;
+    if(action == pi(state))
+        return 1.0;
+    else
+        return 0.0;
 }
 
 std::string DeterministicPolicy::printPolicy()
