@@ -35,11 +35,27 @@ template<class ActionC, class StateC>
 class Solver
 {
 public:
+	Solver()
+	{
+		testEpisodeLength = 100;
+		testEpisodes = 1;
+	}
+
     virtual void solve() = 0;
     virtual Dataset<ActionC, StateC> test() = 0;
     virtual void printPolicy(std::ostream& os) = 0;
 
+    inline void setTestParams(unsigned int testEpisodes, unsigned int testEpisodeLength)
+    {
+    	this->testEpisodeLength = testEpisodeLength;
+    	this->testEpisodes = testEpisodes;
+    }
+
     virtual~Solver() { }
+
+protected:
+    unsigned int testEpisodeLength;
+    unsigned int testEpisodes;
 
 };
 
