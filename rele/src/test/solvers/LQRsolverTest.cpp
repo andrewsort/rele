@@ -22,20 +22,39 @@
  */
 
 #include "LQRsolver.h"
-#include "basis/PolynomialFunction.h"
+#include "basis/IdentityBasis.h"
 
 using namespace ReLe;
+using namespace std;
 
 int main(int argc, char *argv[])
 {
-    LQR lqr(1,1);
+    LQR lqr(2,1);
 
-    PolynomialFunction* bf = new PolynomialFunction(0, 1);
     DenseBasisVector basis;
-    basis.push_back(bf);
-    LinearApproximator regressor(basis.size(), basis);
+    IdentityBasis* bf1 = new IdentityBasis(0);
+    IdentityBasis* bf2 = new IdentityBasis(1);
+    basis.push_back(bf1);
+    basis.push_back(bf2);
+
+    SparseBasisMatrix basisMatrix(basis, 2);
+    LinearApproximator regressor(basis.size(), basisMatrix);
 
     LQRsolver solver(lqr, regressor);
 
     solver.solve();
+
+
+    DetLinearPolicy<DenseState>& policy = static_cast<DetLinearPolicy<DenseState>&>(solver.getPolicy());
+
+    cout << "Optimal Policy:" << endl;
+    cout << policy.getParameters() << endl;
+
+
+    auto&& data = solver.test();
+
+    cout << "Final state:" << endl;
+    cout << data.back().back().xn << endl;
+
 }
+
