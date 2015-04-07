@@ -24,9 +24,6 @@
 #ifndef INCLUDE_RELE_ROS_ENVIRORMENTS_BASKETBOT_H_
 #define INCLUDE_RELE_ROS_ENVIRORMENTS_BASKETBOT_H_
 
-#include <rele/core/Basics.h>
-
-#include "../core/RosEnvironment.h"
 #include "../core/SimulatedEnvironment.h"
 
 namespace ReLe_ROS
@@ -42,7 +39,7 @@ protected:
     virtual void publishAction(const ReLe::FiniteAction& action);
     virtual void setState(ReLe::FiniteState& state);
     virtual void setReward(const ReLe::FiniteAction& action,
-                           const ReLe::FiniteState& state, ReLe::Reward reward);
+                           const ReLe::FiniteState& state, ReLe::Reward& reward);
 
 private:
 
