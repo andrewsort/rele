@@ -75,7 +75,8 @@ public:
          DifferentiablePolicy<ActionC,StateC>& policy,
          IRLParametricReward<ActionC, StateC>& rewardf,
          double gamma, AlgType aType)
-        :policy(policy), data(dataset), rewardf(rewardf), gamma(gamma), atype(aType)
+        : policy(policy), data(dataset), rewardf(rewardf),
+          gamma(gamma), maxSteps(0), atype(aType)
     {
     }
 
@@ -83,6 +84,15 @@ public:
 
     virtual void run()
     {
+        maxSteps = 0;
+        int nbEpisodes = data.size();
+        for (int i = 0; i < nbEpisodes; ++i)
+        {
+            int nbSteps = data[i].size();
+            if (maxSteps < nbSteps)
+                maxSteps = nbSteps;
+        }
+
         int dpr = rewardf.getParametersSize();
         assert(dpr > 0);
 
@@ -113,7 +123,7 @@ public:
 
 
         //optimize dual function
-        std::vector<double> parameters(dpr, 0.0/dpr);
+        std::vector<double> parameters(dpr, 0.0);
         double minf;
         if (optimizator.optimize(parameters, minf) < 0)
         {
@@ -126,7 +136,6 @@ public:
             arma::vec finalP(dpr);
             for(int i = 0; i < dpr; ++i)
             {
-                std::cout << parameters[i] << " ";
                 finalP(i) = parameters[i];
             }
             std::cout << std::endl;
@@ -318,7 +327,8 @@ public:
 
                 for (int rp = 0; rp < dpr; ++rp)
                 {
-                    gGradient(p,rp) += (return_R_ObjEp[ep](0,rp) - baseline_R_num(p,rp)) * sumGradLog_CompEp(p,ep);
+                    double basel = baseline_den(p) != 0 ? baseline_R_num(p,rp) / baseline_den(p) : 0.0;
+                    gGradient(p,rp) += (return_R_ObjEp[ep](0,rp) - basel) * sumGradLog_CompEp(p,ep);
                 }
             }
         }
@@ -401,12 +411,139 @@ public:
         return gradient_J;
     }
 
+    arma::vec GpomdpBaseGradient(arma::mat& gGradient)
+    {
+        int dp  = policy.getParametersSize();
+        int dpr = rewardf.getParametersSize();
+        int nbEpisodes = data.size();
+
+        gGradient.zeros(dp,dpr);
+
+        arma::vec sumGradLog(dp), localg;
+        arma::vec gradient_J(dp, arma::fill::zeros);
+        double Rew;
+        arma::mat dRew(1,dpr);
+
+
+        arma::mat baseline_J_num(dp, maxSteps, arma::fill::zeros);
+        std::vector<arma::mat> baseline_R_num(maxSteps, arma::mat(dp,dpr, arma::fill::zeros));
+        arma::mat baseline_den(dp, maxSteps, arma::fill::zeros);
+        arma::mat reward_J_ObjEpStep(nbEpisodes, maxSteps);
+        std::vector<std::vector<arma::mat>> reward_R_ObjEpStep(nbEpisodes,
+                                         std::vector<arma::mat>(maxSteps,arma::mat()));
+        arma::cube sumGradLog_CompEpStep(dp,nbEpisodes, maxSteps);
+        arma::vec  maxsteps_Ep(nbEpisodes);
+
+        for (int ep = 0; ep < nbEpisodes; ++ep)
+        {
+            //core setup
+            int nbSteps = data[ep].size();
+
+
+            // *** GPOMDP CORE *** //
+            sumGradLog.zeros();
+            double df = 1.0;
+            Rew = 0.0;
+            dRew.zeros();
+            // ********************** //
+
+            //iterate the episode
+            for (int t = 0; t < nbSteps; ++t)
+            {
+                Transition<ActionC, StateC>& tr = data[ep][t];
+                //            std::cout << tr.x << " " << tr.u << " " << tr.xn << " " << tr.r[0] << std::endl;
+
+                // *** GPOMDP CORE *** //
+                localg = policy.difflog(tr.x, tr.u);
+                sumGradLog += localg;
+
+                // store the basic elements used to compute the gradients
+                double creward = rewardf(tr.x, tr.u, tr.xn);
+                arma::mat cdreward = rewardf.diff(tr.x, tr.u, tr.xn);
+                Rew += df * creward;
+                dRew += df * cdreward;
+                reward_J_ObjEpStep(ep,t) = df * creward;
+                reward_R_ObjEpStep[ep][t] = df * cdreward;
+
+
+                for (int p = 0; p < dp; ++p)
+                {
+                    sumGradLog_CompEpStep(p,ep,t) = sumGradLog(p);
+                }
+
+                // compute the baselines
+                for (int p = 0; p < dp; ++p)
+                {
+                    baseline_J_num(p,t) += df * creward * sumGradLog(p) * sumGradLog(p);
+
+                    for (int rp = 0; rp < dpr; ++rp)
+                    {
+                        baseline_R_num[t](p,rp) += df * cdreward(0,rp) * sumGradLog(p) * sumGradLog(p);
+                    }
+                }
+
+                for (int p = 0; p < dp; ++p)
+                {
+                    baseline_den(p,t) += sumGradLog(p) * sumGradLog(p);
+                }
+                // ********************** //
+
+                df *= gamma;
+
+                if (tr.xn.isAbsorbing())
+                {
+                    assert(nbSteps == t+1);
+                    break;
+                }
+            }
+
+            // store the actual length of the current episode (<= maxsteps)
+            maxsteps_Ep(ep) = nbSteps;
+
+        }
+
+        // *** GPOMDP BASE CORE *** //
+
+        // compute the gradients
+        for (int p = 0; p < dp; ++p)
+        {
+            for (int ep = 0; ep < nbEpisodes; ++ep)
+            {
+                for (int t = 0; t < maxsteps_Ep(ep); ++t)
+                {
+
+                    double baseline_J = 0;
+                    if (baseline_den(p,t) != 0)
+                    {
+                        baseline_J = baseline_J_num(p,t) / baseline_den(p,t);
+                    }
+
+                    gradient_J[p] += (reward_J_ObjEpStep(ep,t) - baseline_J) * sumGradLog_CompEpStep(p,ep,t);
+
+                    arma::mat& tmp = reward_R_ObjEpStep[ep][t];
+                    for (int rp = 0; rp < dpr; ++rp)
+                    {
+                        double basel = baseline_den(p) != 0 ? baseline_R_num[t](p,rp) / baseline_den(p) : 0.0;
+                        gGradient(p,rp) += (tmp(0,rp) - basel) * sumGradLog_CompEpStep(p,ep,t);
+                    }
+                }
+            }
+        }
+        // ************************ //
+
+        // compute mean values
+        gradient_J /= nbEpisodes;
+        gGradient  /= nbEpisodes;
+
+        return gradient_J;
+    }
+
+
     double objFunction(unsigned int n, const double* x, double* grad)
     {
         arma::vec gradient;
         arma::mat dGradient;
         rewardf.setParameters(n, x);
-        //        std::cerr << rewardf.getParameters().t();
         if (atype == AlgType::R)
         {
             gradient = ReinforceGradient(dGradient);
@@ -418,6 +555,10 @@ public:
         else if (atype == AlgType::G)
         {
             gradient = GpomdpGradient(dGradient);
+        }
+        else if (atype == AlgType::GB)
+        {
+            gradient = GpomdpBaseGradient(dGradient);
         }
 
         //        std::cerr << gradient.t();
@@ -435,7 +576,6 @@ public:
 
         double norm22 = arma::norm(gradient,2);
         double f = 0.5 * norm22 * norm22;
-
         //        std::cerr << f << std::endl;
         return f;
 
@@ -487,6 +627,7 @@ protected:
     DifferentiablePolicy<ActionC,StateC>& policy;
     IRLParametricReward<ActionC, StateC>& rewardf;
     double gamma;
+    unsigned int maxSteps;
     AlgType atype;
 };
 
