@@ -55,18 +55,19 @@ public:
 
     double operator()(DenseState& s, FiniteAction& a, DenseState& ns)
     {
-        return weights(0)*deep_reward_treasure(s) - weights(1);
+//        std::cout << deep_reward_treasure(ns) << " -1" << std::endl;
+        return weights(0)*deep_reward_treasure(ns) - weights(1);
     }
 
     double operator()(const Reward& r)
     {
-        return weights(0)*r[0] - weights(1)*r[1];
+        return weights(0)*r[0] + weights(1)*r[1];
     }
 
     arma::mat diff(DenseState& s, FiniteAction& a, DenseState& ns)
     {
         arma::mat m(1,2);
-        m(0) = deep_reward_treasure(s);
+        m(0) = deep_reward_treasure(ns);
         m(1) = -1;
         return m;
     }
@@ -133,6 +134,7 @@ int main(int argc, char *argv[])
     //    RandomGenerator::seed(12354);
 
     /*** check inputs ***/
+    char alg[10];
     GIRL<FiniteAction,DenseState>::AlgType atype;
     if (argc > 1)
     {
@@ -162,14 +164,16 @@ int main(int argc, char *argv[])
             help();
             exit(1);
         }
+        strcpy(alg, argv[1]);
     }
     else
     {
         atype = GIRL<FiniteAction,DenseState>::AlgType::GB;
+        strcpy(alg, "gb");
     }
     /******/
 
-    FileManager fm("lqr", "GIRL");
+    FileManager fm("deep", "GIRL");
     fm.createDir();
     //    fm.cleanDir();
     std::cout << std::setprecision(OS_PRECISION);
@@ -207,13 +211,11 @@ int main(int argc, char *argv[])
     ParametricGibbsPolicy<DenseState> expertPolicy(actions, &regressor, 1);
     //---
 
+    vec eReward(2);
 #if 0
     /*** learn the optimal policy ***/
     int nbepperpol = 150;
     AdaptiveStep srule(0.001);
-    vec eReward(2);
-    eReward(0) = 0.6;
-    eReward(1) = 0.4;
     WeightedSumRT rewardtr(eReward);
     GPOMDPAlgorithm<FiniteAction, DenseState> agent(expertPolicy, nbepperpol,
             mdp.getSettings().horizon, srule, rewardtr);
@@ -262,6 +264,8 @@ int main(int argc, char *argv[])
     //    param << -0.0783 << -0.1144 << -0.2249 << -0.3522 <<  0.0056 << -0.0499 <<  0.8050 <<  1.1729 <<  0.0149 << -0.1588 <<  0.4539 <<  0.5678 <<  0.0112 <<  0.0357 << -0.0725 << -0.1477 <<  0.0047 << -0.0005;
 
     // parametri ottenuto con [0.6,0.4]
+    eReward(0) = 0.6;
+    eReward(1) = 0.4;
     param <<-0.0949 << -0.1268 << -0.2743 << -0.3641 << -0.0059 << -0.0665 <<  0.7563 <<  1.1532 <<  0.0561 << -0.1504 <<  0.4044 <<  0.5052 << -0.0334 << -0.0349 << -0.1495 << -0.2065 << -0.0091 << -0.0305;
     expertPolicy.setParameters(param);
 #endif
@@ -277,7 +281,7 @@ int main(int argc, char *argv[])
     CollectorStrategy<FiniteAction, DenseState> collection;
     expertCore.getSettings().loggerStrategy = &collection;
     expertCore.getSettings().episodeLenght = 50;
-    expertCore.getSettings().testEpisodeN = 100;
+    expertCore.getSettings().testEpisodeN = 500;
     expertCore.runTestEpisodes();
 
 
@@ -293,21 +297,58 @@ int main(int argc, char *argv[])
 
     cout << "Computed weights: " << endl << w.t() << endl;
 
-    ofstream outf(fm.addPath("girl.log"), ios_base::app);
+    char filename[100];
+    sprintf(filename, "girl_%s.log", alg);
+    ofstream outf(fm.addPath(filename), ios_base::app);
     outf << w.t();
 
-    IndexRT rt(0);
-    GradientFromDataWorker<FiniteAction,DenseState> gdw(data, expertPolicy, rt, mdp.getSettings().gamma);
-    arma::vec grad = gdw.GpomdpBaseGradient();
 
-    rewardRegressor.setParameters(w);
-    GradientFromDataWorker<FiniteAction,DenseState> gdw2(data, expertPolicy, rewardRegressor, mdp.getSettings().gamma);
-    arma::vec grad2 = gdw2.GpomdpBaseGradient();
-
-    cout << "Gradient Original: " << endl << grad.t() << endl;
-    cout << "Gradient weights IRL: " << endl << grad2.t() << endl;
-
-    cout << norm(grad2,2)*norm(grad2,2)*0.5 << endl;
+    vec grad, grad2, grad3;
+    mat dgrad3;
+    GradientFromDataWorker<FiniteAction,DenseState> gdw(data, expertPolicy, rewardRegressor, mdp.getSettings().gamma);
+    if (atype == GIRL<FiniteAction,DenseState>::AlgType::R)
+    {
+        cout << "PG REINFORCE" << endl;
+        grad3 = irlAlg.ReinforceGradient(dgrad3);
+        rewardRegressor.setParameters(eReward);
+        grad = gdw.ReinforceGradient();
+        rewardRegressor.setParameters(w);
+        grad2 = gdw.ReinforceGradient();
+    }
+    else if (atype == GIRL<FiniteAction,DenseState>::AlgType::RB)
+    {
+        cout << "PG REINFORCE BASE" << endl;
+        grad3 = irlAlg.ReinforceBaseGradient(dgrad3);
+        rewardRegressor.setParameters(eReward);
+        grad = gdw.ReinforceBaseGradient();
+        rewardRegressor.setParameters(w);
+        grad2 = gdw.ReinforceBaseGradient();
+    }
+    else if (atype == GIRL<FiniteAction,DenseState>::AlgType::G)
+    {
+        cout << "PG GPOMDP" << endl;
+        grad3 = irlAlg.GpomdpGradient(dgrad3);
+        rewardRegressor.setParameters(eReward);
+        grad = gdw.GpomdpGradient();
+        rewardRegressor.setParameters(w);
+        grad2 = gdw.GpomdpGradient();
+    }
+    else if (atype == GIRL<FiniteAction,DenseState>::AlgType::GB)
+    {
+        cout << "PG GPOMDP BASE" << endl;
+        grad3 = irlAlg.GpomdpBaseGradient(dgrad3);
+        rewardRegressor.setParameters(eReward);
+        grad = gdw.GpomdpBaseGradient();
+        rewardRegressor.setParameters(w);
+        grad2 = gdw.GpomdpBaseGradient();
+    }
+    cout << "Gradient Original (" << eReward[0] << ", " << eReward[1] << "): " << endl << grad.t();
+    cout << "\tnorm2: " << norm(grad,2) << endl << endl;
+    cout << "Gradient weights IRL (" << w[0] << ", " << w[1] << "): " << endl << grad2.t();
+    cout << "\tnorm2: " << norm(grad2,2) << endl << endl;
+    cout << "Gradient computed by objective function: " << endl << grad3.t();
+    cout << "\tnorm2: " << norm(grad3,2) << endl;
+    cout << "Objective function (0.5*nomr(g,2)^2: " << norm(grad3,2)*norm(grad3,2)*0.5 << endl;
 
     return 0;
 }
