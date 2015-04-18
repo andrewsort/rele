@@ -5,7 +5,7 @@ clear all;
 reset(symengine);
 excmd = '../../../rele-build/pol2mat';
 
-%% Normal policy with diagonal covariance (sigma parameters)
+%% Normal policy with constant sigma
 polname = 'normal';
 stateDim = 2;
 actionDim = 1;
@@ -72,6 +72,6 @@ assert(abs(redD-evalD) <= 1e-6);
 assert(max(abs(redG-evalG)) <= 1e-6);
 
 redH, evalH
-assert(max(max(abs(redG-evalG))) <= 1e-6);
+assert(max(max(abs(redH-evalH))) <= 1e-6);
 
 
