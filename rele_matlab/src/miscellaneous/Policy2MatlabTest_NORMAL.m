@@ -5,7 +5,7 @@ clear all;
 reset(symengine);
 excmd = '../../../rele-build/pol2mat';
 
-%% Normal policy with diagonal covariance (sigma parameters)
+%% Normal policy with constant sigma
 polname = 'normal';
 stateDim = 2;
 actionDim = 1;
