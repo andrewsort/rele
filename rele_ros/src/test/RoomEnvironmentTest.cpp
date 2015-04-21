@@ -30,61 +30,61 @@ using namespace ReLe;
 class FakeAgent: public Agent<DenseAction, DenseState>
 {
 public:
-	FakeAgent()
-	{
-		phase = 0;
+    FakeAgent()
+    {
+        phase = 0;
 
-		wayPoints.resize(2, arma::vec(2));
+        wayPoints.resize(2, arma::vec(2));
 
-		wayPoints[0][0] = -1;
-		wayPoints[0][1] = 0.5;
-	}
+        wayPoints[0][0] = -1;
+        wayPoints[0][1] = 0.5;
+    }
 
     virtual void initEpisode(const DenseState& state, DenseAction& action)
     {
-    	phase = 0;
+        phase = 0;
 
-    	action.resize(2);
-    	action[0] = 0;
-    	action[1] = 0;
+        action.resize(2);
+        action[0] = 0;
+        action[1] = 0;
     }
     virtual void sampleAction(const DenseState& state, DenseAction& action)
     {
-    	action.resize(1);
-    	action[0] = 2*M_PI;
-    	action[1] = 2*M_PI;
+        action.resize(1);
+        action[0] = 2*M_PI;
+        action[1] = 2*M_PI;
     }
 
     virtual void step(const Reward& reward, const DenseState& nextState,
-    			DenseAction& action)
+                      DenseAction& action)
     {
 
 
-    	if(nearWaypoint(nextState, phase))
-    	{
-    		std::cout << "phase " << phase << " completed: "
-    			 << "[" << nextState[0] << "," << nextState[1] << "]" << std::endl;
-    		phase++;
-    	}
+        if(nearWaypoint(nextState, phase))
+        {
+            std::cout << "phase " << phase << " completed: "
+                      << "[" << nextState[0] << "," << nextState[1] << "]" << std::endl;
+            phase++;
+        }
 
-    	action.resize(2);
+        action.resize(2);
 
-    	switch(phase)
-    	{
-    		case 0:
-    			action[0] = 2*M_PI;
-    			action[1] = 2*M_PI;
-    			break;
+        switch(phase)
+        {
+        case 0:
+            action[0] = 2*M_PI;
+            action[1] = 2*M_PI;
+            break;
 
-    		case 1:
-    			action[0] = 0.25*2*M_PI;
-    			action[1] = 0.75*2*M_PI;
-    			break;
+        case 1:
+            action[0] = 0.25*2*M_PI;
+            action[1] = 0.75*2*M_PI;
+            break;
 
-    		default:
-    			std::cout << "ERROR!" << std::endl;
-    			break;
-    	}
+        default:
+            std::cout << "ERROR!" << std::endl;
+            break;
+        }
 
     }
 
@@ -101,13 +101,13 @@ public:
 private:
     bool nearWaypoint(const DenseState& state, int i)
     {
-    	if(i > wayPoints.size())
-    		return false;
+        if(i > wayPoints.size())
+            return false;
 
-    	arma::vec wp = wayPoints[i];
-    	arma::vec curr = state(arma::span(0,1));
+        arma::vec wp = wayPoints[i];
+        arma::vec curr = state(arma::span(0,1));
 
-    	return arma::norm(curr -wp) < 0.3;
+        return arma::norm(curr -wp) < 0.3;
     }
 
 private:
