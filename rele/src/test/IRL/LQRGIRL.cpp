@@ -40,6 +40,9 @@
 #include "policy_search/onpolicy/FunctionGradient.h"
 #include "policy_search/onpolicy/PolicyGradientAlgorithm.h"
 
+#include <boost/timer/timer.hpp>
+
+using namespace boost::timer;
 using namespace std;
 using namespace ReLe;
 using namespace arma;
@@ -220,6 +223,7 @@ int main(int argc, char *argv[])
         strcpy(gtypestr, argv[1]);
 
         nbEpisodes = atoi(argv[2]);
+        cout << "Episodes: " << nbEpisodes << endl;
         int nw = atoi(argv[3]);
         eReward.set_size(nw);
         for (int i = 0; i < nw; ++i)
@@ -326,9 +330,17 @@ int main(int argc, char *argv[])
     GIRL<DenseAction,DenseState> irlAlg(data, expertPolicy, rewardRegressor,
                                         mdp.getSettings().gamma, atype);
 
+    ofstream timefile(fm.addPath("timer.log"));
+
+
     //Run MWAL
+    cpu_timer timer;
+    timer.start();
     irlAlg.run();
+    timer.stop();
     arma::vec gnormw = irlAlg.getWeights();
+
+    timefile << timer.format(10, "%w") << std::endl;
 
     cout << "Weights (gnorm): " << gnormw.t();
 
@@ -446,7 +458,12 @@ int main(int argc, char *argv[])
     PlaneGIRL<DenseAction,DenseState> pgirl(data, expertPolicy, rewards,
                                             mdp.getSettings().gamma, atype);
 
+    timer.start();
     pgirl.run();
+    timer.stop();
+    timefile << timer.format(10, "%w") << std::endl;
+
+    timefile.close();
 
     cout << "Weights (plane): " << pgirl.getWeights().t();
 
