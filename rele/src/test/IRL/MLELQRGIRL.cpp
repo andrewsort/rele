@@ -157,7 +157,7 @@ public:
         int nbEpisodes = data.size();
         double likelihood = 0.0;
         int counter = 0;
-        for (int ep = 0; ep < nbEpisodes/2; ++ep) //TO AVOID OVERFITTING
+        for (int ep = 0; ep < nbEpisodes; ++ep)
         {
             int nbSteps = data[ep].size();
             for (int t = 0; t < nbSteps; ++t)
@@ -204,8 +204,8 @@ int main(int argc, char *argv[])
     /******/
     IRLGradType atype = IRLGradType::RB;
     vec eReward(2);
-    eReward(0) = 0.4;
-    eReward(1) = 0.6;
+    eReward(0) = 0.65;
+    eReward(1) = 0.35;
     char gtypestr[10];
     int nbEpisodes = 150;
 
@@ -223,9 +223,9 @@ int main(int argc, char *argv[])
     std::vector<arma::mat> Qv(1, Q);
     std::vector<arma::mat> Rv(1, R);
     LQR mdp(A,B,Qv,Rv);
-    vec initialState(1);
-    initialState[0] = 2;
-    mdp.setInitialState(initialState);
+//    vec initialState(1);
+//    initialState[0] = 2;
+//    mdp.setInitialState(initialState);
 
     IdentityBasis* pf = new IdentityBasis(0);
     DenseFeatures phi(pf);
@@ -265,10 +265,10 @@ int main(int argc, char *argv[])
     datafile.close();
 
 
-    BasisFunctions basis = GaussianRbf::generate({5}, {-3,3});
+    BasisFunctions basis = GaussianRbf::generate({5}, {-4,4});
     DenseFeatures phin(basis);
     arma::mat cov(1,1);
-    cov(0,0) = 3;
+    cov(0,0) = 2;
     MVNPolicy policy(phin);
 
 //    MVNDiagonalPolicy policy(phi);
@@ -284,7 +284,7 @@ int main(int argc, char *argv[])
 
     int count = 0;
     arma::mat F;
-    for (int ep = 0; ep < nbEpisodes/2; ++ep) //TO AVOID OVERFITTING
+    for (int ep = 0; ep < nbEpisodes; ++ep) //TO AVOID OVERFITTING
     {
         int nbSteps = data[ep].size();
         for (int t = 0; t < nbSteps; ++t)
@@ -297,6 +297,21 @@ int main(int argc, char *argv[])
     }
 
     F.save(fm.addPath("datafit.log"), arma::raw_ascii);
+
+//    //compute importance weights
+//    arma::vec IWOrig;
+//    for (int ep = 0; ep < nbEpisodes; ++ ep)
+//    {
+//        int nbSteps = data[ep].size();
+//        for (int t = 0; t < nbSteps; ++t)
+//        {
+//            Transition<DenseAction, DenseState>& tr = data[ep][t];
+//            arma::vec iw(1);
+//            iw(0) = policy(tr.x,tr.u)/tmpPolicy(tr.x,tr.u);
+//            IWOrig = arma::join_vert(IWOrig, iw);
+//        }
+//    }
+//    IWOrig.save(fm.addPath("iworig.log"), arma::raw_ascii);
 
 
     LQR_1D_WS rewardRegressor;

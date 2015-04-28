@@ -331,14 +331,14 @@ int main(int argc, char *argv[])
         }
 
         /* Learn weight with GIRL */
-#if 0
-        LQR_IRL_Reward rewardRegressor;
-#else
-        LQR_ND_WS rewardRegressor(mdp);
-#endif
+//#if 0
+//        LQR_IRL_Reward rewardRegressor;
+//#else
+//        LQR_ND_WS rewardRegressor(mdp);
+//#endif
         assert(mdp.getSettings().gamma == 0.9);
-        GIRL<DenseAction,DenseState> irlAlg(data, expertPolicy, rewardRegressor,
-                                            mdp.getSettings().gamma, atype);
+//        GIRL<DenseAction,DenseState> irlAlg(data, expertPolicy, rewardRegressor,
+//                                            mdp.getSettings().gamma, atype);
 
 
         char namet[100];
@@ -346,32 +346,33 @@ int main(int argc, char *argv[])
         ofstream timefile(fm.addPath(namet));
 
 
-        //Run GIRL
-        cpu_timer timer;
-        timer.start();
-        irlAlg.run();
-        timer.stop();
-        arma::vec gnormw = irlAlg.getWeights();
+//        //Run GIRL
+//        cpu_timer timer;
+//        timer.start();
+//        irlAlg.run();
+//        timer.stop();
+//        arma::vec gnormw = irlAlg.getWeights();
 
-        timefile << timer.format(10, "%w") << std::endl;
+//        timefile << timer.format(10, "%w") << std::endl;
 
-        cout << "Weights (gnorm): " << gnormw.t();
+//        cout << "Weights (gnorm): " << gnormw.t();
 
         char name[100];
-        sprintf(name, "girl_gnorm_%s.log", gtypestr);
-        ofstream outf(fm.addPath(name), std::ofstream::out);
-        outf << std::setprecision(OS_PRECISION);
-        for (int i = 0; i < gnormw.n_elem; ++i)
-        {
-            outf << gnormw[i] << " ";
-        }
-        outf.close();
+        ofstream outf;
+//        sprintf(name, "girl_gnorm_%s.log", gtypestr);
+//        ofstream outf(fm.addPath(name), std::ofstream::out);
+//        outf << std::setprecision(OS_PRECISION);
+//        for (int i = 0; i < gnormw.n_elem; ++i)
+//        {
+//            outf << gnormw[i] << " ";
+//        }
+//        outf.close();
 
-        sprintf(name, "girl_gnorm_%s_neval.log", gtypestr);
-        outf.open(fm.addPath(name), std::ofstream::out);
-        outf << std::setprecision(OS_PRECISION);
-        outf << irlAlg.numberOfEvaluations;
-        outf.close();
+//        sprintf(name, "girl_gnorm_%s_neval.log", gtypestr);
+//        outf.open(fm.addPath(name), std::ofstream::out);
+//        outf << std::setprecision(OS_PRECISION);
+//        outf << irlAlg.numberOfEvaluations;
+//        outf.close();
 
 
         std::vector<IRLParametricReward<DenseAction,DenseState>*> rewards;
