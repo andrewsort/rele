@@ -29,6 +29,7 @@
 #include "parametric/differentiable/LinearPolicy.h"
 #include "basis/IdentityBasis.h"
 #include "features/DenseFeatures.h"
+#include "basis/GaussianRbf.h"
 #include "RandomGenerator.h"
 #include "FileManager.h"
 
