@@ -30,14 +30,14 @@ using namespace ReLe;
 
 int main(int argc, char *argv[])
 {
-	TaxiFuel mdp;
-	DenseState test;
-	mdp.getInitialState(test);
+    TaxiFuel mdp;
+    DenseState test;
+    mdp.getInitialState(test);
 
-	cout << test << endl;
+    cout << test << endl;
 
-	Reward r(1);
-	mdp.step(FiniteAction(0), test, r);
+    Reward r(1);
+    mdp.step(FiniteAction(0), test, r);
 
-	cout << test << endl;
+    cout << test << endl;
 }
