@@ -33,6 +33,11 @@ namespace ReLe
 class HierarchicalGradientOutputData : public HierarchicalOutputData, public GradientIndividual
 {
 public:
+	HierarchicalGradientOutputData() : HierarchicalOutputData(), GradientIndividual()
+	{
+
+	}
+
     virtual void writeData(std::ostream& os)
     {
         GradientIndividual::writeData(os);
