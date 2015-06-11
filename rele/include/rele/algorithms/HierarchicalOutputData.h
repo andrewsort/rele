@@ -29,15 +29,31 @@
 namespace ReLe
 {
 
-class HierarchicalIndividual
+class HierarchicalOutputData : virtual public AgentOutputData
 {
 
+public: //FIXME implement this
+    HierarchicalOutputData()
+    {
+        traces.resize(1);
+    }
 
-};
+    virtual void writeData(std::ostream& os)
+    {
 
-class HierarchicalOutputData : public AgentOutputData
-{
+    }
 
+    virtual void writeDecoratedData(std::ostream& os)
+    {
+
+    }
+
+    void addNewTrace()
+    {
+        traces.resize(traces.size() + 1);
+    }
+
+    std::vector<std::vector<int>> traces;
 };
 
 }
