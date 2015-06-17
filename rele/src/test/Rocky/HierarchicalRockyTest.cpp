@@ -71,12 +71,10 @@ int main(int argc, char *argv[])
     options.push_back(&escape2);
     //options.push_back(&escape3);
 
-    vector<FiniteAction> actions;
-    for(int i = 0; i < options.size(); ++i)
-        actions.push_back(FiniteAction(i));
+    vector<FiniteAction> actions = FiniteAction::generate(options.size());
 
     //-- Features
-    BasisFunctions basis;
+    BasisFunctions basis;// = IdentityBasis::generate(Rocky::STATESIZE);
     basis.push_back(new IdentityBasis(Rocky::energy));
     basis.push_back(new IdentityBasis(Rocky::food));
     basis.push_back(new SubspaceBasis(new NormBasis(), span(Rocky::xr, Rocky::yr)));
@@ -86,7 +84,7 @@ int main(int argc, char *argv[])
     DenseFeatures phi(basisGibbs);
     cout << phi.rows() << endl;
 
-    ParametricGibbsPolicy<DenseState> rootPolicyOption(actions, phi, 0.5);
+    ParametricGibbsPolicy<DenseState> rootPolicyOption(actions, phi, 10);
     DifferentiableOption<DenseAction, DenseState> rootOption(rootPolicyOption, options);
     //--
 
@@ -112,6 +110,7 @@ int main(int argc, char *argv[])
     {
         console.printProgress(i);
         core.runEpisode();
+        //cout << "p" << rootPolicyOption.getParameters().t();
     }
 
     delete core.getSettings().loggerStrategy;
@@ -128,10 +127,10 @@ int main(int argc, char *argv[])
     arma::vec x(Rocky::STATESIZE, arma::fill::zeros);
     for(int i = 0; i < options.size(); i++)
     {
-    	cout << i << ": " << rootPolicyOption(x, i) << endl;
+        cout << i << ": " << rootPolicyOption(x, i) << endl;
     }
 
-    cout << "p" << rootPolicyOption.getParameters();
+    cout << "p" << rootPolicyOption.getParameters().t();
     return 0;
 
 }
