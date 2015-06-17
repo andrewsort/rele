@@ -4,7 +4,7 @@
 % Natural Evolution Strategy
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-function nat_grad = NESbase (pol_high, J, Theta, lrate)
+function [nat_grad, stepsize] = NESbase (pol_high, J, Theta, lrate)
 
 n_episodes = length(J);
 
@@ -24,7 +24,7 @@ end
 
 b = num ./ den;
 b(isnan(b)) = 0;
-% b = mean_J;
+% b = mean(J);
 
 % Estimate gradient and Fisher information matrix
 grad = 0;
@@ -44,19 +44,18 @@ end
 % If we can compute the FIM inverse in closed form, use it
 if ismethod(pol_high,'inverseFisher')
     invF = pol_high.inverseFisher;
-    lambda = sqrt(grad' * (invF * grad) / (4 * lrate));
-    lambda = max(lambda,1e-8); % to avoid numerical problems
-    nat_grad = invF * grad / (2 * lambda);
+    nat_grad = invF * grad;
 elseif rank(F) == size(F,1)
-    lambda = sqrt(grad' * (F \ grad) / (4 * lrate));
-    lambda = max(lambda,1e-8);
-    nat_grad = F \ grad / (2 * lambda);
+    nat_grad = F \ grad;
 else
-    str = sprintf('WARNING: F is lower rank (rank = %d)!!! Should be %d', rank(F), size(F,1));
-    disp(str);
-    lambda = sqrt(grad' * (pinv(F) * grad) / (4 * lrate));
-    lambda = max(lambda,1e-8);
-    nat_grad = pinv(F) * grad / (2 * lambda);
+    warning('Fisher matrix is lower rank (%d instead of %d).', rank(F), size(F,1));
+    nat_grad = pinv(F) * grad;
+end
+
+if nargin >= 4
+    lambda = sqrt(grad' * nat_grad / (4 * lrate));
+    lambda = max(lambda,1e-8); % to avoid numerical problems
+    stepsize = 1 / (2 * lambda);
 end
 
 end

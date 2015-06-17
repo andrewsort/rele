@@ -7,26 +7,18 @@
 clear all
 domain = 'deep';
 robj = 1;
-[n_obj, pol_low] = settings(domain);
+[n_obj, n_params, mu0, sigma0] = settings_episodic(domain,1);
 
-% If the policy has a learnable variance, we don't want to learn it and
-% we make it deterministic (see 'collect_episodes')
-dim_theta = size(pol_low.theta,1) - pol_low.dim_variance_params;
-
-mu0 = zeros(dim_theta,1);
-sigma0 = 100 * eye(dim_theta); % change according to the domain
-tau = 50 * ones(size(diag(sigma0)));
-% pol_high = constant_logistic_gaussian_policy(n_params,mu0,diag(sigma0),tau);
-pol_high = constant_smart_gaussian_policy(dim_theta,mu0,sigma0);
-% pol_high = constant_diag_gaussian_policy(n_params,mu0,sqrt(diag(sigma0)));
+pol_high = gaussian_constant(n_params,mu0,sigma0);
+% pol_high = gaussian_diag_constant(n_params,mu0,sqrt(diag(sigma0)));
 
 N = 20;
-N_MAX = 5*N;
+N_MAX = 10*N;
 epsilon = 0.9;
 solver = REPS_Solver(epsilon,N,N_MAX,pol_high);
 
 J = zeros(N_MAX,n_obj);
-Theta = zeros(dim_theta,N_MAX);
+Theta = zeros(n_params,N_MAX);
 
 J_history = [];
 iter = 0;
@@ -54,8 +46,8 @@ while true
 
     avgRew = mean(J_iter(:,robj));
     J_history = [J_history, J_iter(:,robj)];
-    fprintf( 'Iter: %d, Avg Reward: %.4f, KL Div: %.2f\n', ...
-        iter, avgRew, divKL );
+    fprintf( 'Iter: %d, Avg Reward: %.4f, KL Div: %.2f, Entropy: %.3f\n', ...
+        iter, avgRew, divKL, solver.policy.entropy );
     
     if divKL < 1e-2
         break
