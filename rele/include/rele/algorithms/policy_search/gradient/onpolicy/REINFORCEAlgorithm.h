@@ -140,8 +140,8 @@ protected:
 
         if(useBaseline)
         {
-        	baseline_den.zeros();
-        	baseline_num.zeros();
+            baseline_den.zeros();
+            baseline_num.zeros();
         }
     }
 
