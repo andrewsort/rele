@@ -102,8 +102,6 @@ int main(int argc, char *argv[])
     std::cout << std::setprecision(OS_PRECISION);
 
     /* Learn lqr correct policy */
-
-
     int dim = eReward.n_elem;
     LQR mdp(dim, dim);
 
