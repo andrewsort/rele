@@ -51,16 +51,17 @@ int main(int argc, char *argv[])
 //  RandomGenerator::seed(8763575);
 
     IRLGradType atype = IRLGradType::GB;
-    int nbEpisodes = 100;
+    int nbEpisodes = 200;
 
-    FileManager fm("lqr", "GIRL");
+    FileManager fm("nls", "GIRL");
     fm.createDir();
     fm.cleanDir();
     std::cout << std::setprecision(OS_PRECISION);
 
-    /* Learn lqr correct policy */
+
     NLS mdp;
 
+    //Setup expert policy
     int dim = mdp.getSettings().continuosStateDim;
 
     BasisFunctions basis = IdentityBasis::generate(dim);
@@ -73,7 +74,6 @@ int main(int argc, char *argv[])
 
     NormalStateDependantStddevPolicy expertPolicy(phi, stdPhi, stdWeights);
 
-    /*** solve the problem in exact way ***/
     arma::vec p(2);
     p(0) = 6.5178;
     p(1) = -2.5994;
@@ -82,7 +82,7 @@ int main(int argc, char *argv[])
 
     PolicyEvalAgent<DenseAction, DenseState> expert(expertPolicy);
 
-    /* Generate LQR expert dataset */
+    // Generate expert dataset
     Core<DenseAction, DenseState> expertCore(mdp, expert);
     CollectorStrategy<DenseAction, DenseState> collection;
     expertCore.getSettings().loggerStrategy = &collection;
@@ -92,7 +92,7 @@ int main(int argc, char *argv[])
     Dataset<DenseAction,DenseState>& data = collection.data;
 
 
-    /* Create parametric reward */
+    // Create parametric reward
     BasisFunctions basisReward = InverseBasis::generate(GaussianRbf::generate({4, 4}, {-10, 10, -10, 10}));
     DenseFeatures phiReward(basisReward);
 
@@ -132,7 +132,7 @@ int main(int argc, char *argv[])
 
     imitatorPolicy.setParameters(mean);
     GPOMDPAlgorithm<DenseAction, DenseState> imitator(imitatorPolicy, policyPerUpdate,
-    				mdp.getSettings().horizon, stepRule, GPOMDPAlgorithm<DenseAction, DenseState>::BaseLineType::MULTI);
+            mdp.getSettings().horizon, stepRule, GPOMDPAlgorithm<DenseAction, DenseState>::BaseLineType::MULTI);
 
 
     ParametricRewardMDP<DenseAction, DenseState> prMdp(mdp, rewardRegressor);
