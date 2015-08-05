@@ -95,7 +95,7 @@ int main(int argc, char *argv[])
 
     IRLGradType atype = IRLGradType::GB;
     vec eReward = {0.2, 0.7, 0.1};
-    int nbEpisodes = 2000;
+    int nbEpisodes = 5000;
 
     FileManager fm("lqr", "GIRL");
     fm.createDir();
