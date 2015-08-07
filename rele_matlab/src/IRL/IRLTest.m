@@ -1,4 +1,6 @@
-%% Plot the gradient
+%% Scripts to visualize GIRL data
+
+addpath('../Statistics')
 
 %% Load data
 clc
@@ -70,7 +72,6 @@ plot(p, gradient(G.^2)/stepSize)
 title('dG2')
 xlabel('p')
 ylabel('dG2')
-%saveas(1, [path, 'G.jpg'])
 
 figure(8)
 plot(p, gradient((G./D).^2)/stepSize)
@@ -78,6 +79,18 @@ title('d(G/D)^2')
 xlabel('p')
 ylabel('d(G/D)^2')
 
+%% Trajectories
+csv = csvread('/tmp/ReLe/Trajectories.txt');
+traj = readDataset(csv);
 
-% figure(5)
-% plot(p, stepSize*gradient(log(normG) - log(normJ2)))
+figure(9)
+hold on;
+for episode = 1:size(traj,1)
+    
+    if(size(traj(episode).x, 2) == 1)
+        plot(traj(episode).x);
+    else if(size(traj(episode).x, 2) == 2)
+            plot3(1:size(traj(episode).x,1), traj(episode).x(:, 1), traj(episode).x(:,2));
+        end
+    end
+end
