@@ -32,7 +32,7 @@ end
 ac = mdp_vars.action_values(action);
 
 [t,y] = ode45(@(t,s) uwv_ode(t,s,ac), [0 dt], state);
-nextState = y(end); 
+nextState = y(end,:)';
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Compute reward
