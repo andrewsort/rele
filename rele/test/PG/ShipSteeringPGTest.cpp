@@ -298,8 +298,8 @@ int main(int argc, char *argv[])
     //--- collect some trajectories
     core.getSettings().loggerStrategy = new WriteStrategy<DenseAction, DenseState>(
         fm.addPath(outputname),  WriteStrategy<DenseAction, DenseState>::TRANS,false);
-
-    core.runTestEpisode();
+    core.getSettings().testEpisodeN = 3000;
+    core.runTestEpisodes();
     //---
 
     delete core.getSettings().loggerStrategy;
