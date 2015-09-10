@@ -1,5 +1,5 @@
 %% ShipSteering data visualizer
-addpath('../Statistics');
+addpath(genpath('../..'));
 
 %clear old data
 clear
@@ -8,7 +8,7 @@ clear
 close all
 
 %% Choose file
-basedir = '/tmp/ReLe/ShipSteering/PG/';
+basedir = '/tmp/ReLe/ship/PG/';
 trajectoryFile = [basedir 'ship_r.log'];
 gradientFile = [basedir 'ship_r_agentData.log'];
 
