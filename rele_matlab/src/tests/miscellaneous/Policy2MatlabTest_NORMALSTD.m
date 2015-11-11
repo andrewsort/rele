@@ -3,12 +3,12 @@
 %locate program
 clear all;
 reset(symengine);
-excmd = '../../../rele-build/pol2mat';
+excmd = '../../../../build/test/pol2mat';
 
 %% Normal policy with state-dependent standard deviation 
 polname = 'normalstdstate';
-stateDim = 1;
-actionDim = 1;
+stateDim = 2;
+actionDim = 2;
 s = sym('s', [stateDim, 1]);
 a = sym('a', [actionDim, 1]);
 phi = [1;s(end:-1:1)];
@@ -56,7 +56,7 @@ disp('------------------------');
 status = system(tcmd);
 disp('------------------------');
 
-% read values
+%% read values
 redD = dlmread('/tmp/ReLe/pol2mat/test/density.dat');
 redG = dlmread('/tmp/ReLe/pol2mat/test/grad.dat');
 redH = dlmread('/tmp/ReLe/pol2mat/test/hessian.dat');
