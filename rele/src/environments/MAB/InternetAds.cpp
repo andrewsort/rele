@@ -28,10 +28,9 @@ namespace ReLe
 {
 
 InternetAds::InternetAds(unsigned int nAds, double gamma, ExperimentLabel experimentType) :
-    SimpleMAB(P, 1, gamma)
+    SimpleMAB(arma::ones(nAds), 1, gamma)
 {
     EnvironmentSettings& task = getWritableSettings();
-    task.finiteActionDim = nAds;
     if(experimentType == First)
     {
         P = P.ones(nAds) * 0.5;
