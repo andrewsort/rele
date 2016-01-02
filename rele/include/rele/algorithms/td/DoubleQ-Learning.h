@@ -53,7 +53,7 @@ public:
 
 protected:
     virtual void init() override;
-    virtual void updateQ();
+    inline virtual void updateQ();
 
 protected:
     arma::cube doubleQ;
