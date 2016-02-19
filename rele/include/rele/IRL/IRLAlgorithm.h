@@ -24,6 +24,8 @@
 #ifndef INCLUDE_RELE_IRL_IRLALGORITHM_H_
 #define INCLUDE_RELE_IRL_IRLALGORITHM_H_
 
+#include "rele/core/Basics.h"
+
 namespace ReLe
 {
 
@@ -34,9 +36,9 @@ class IRLAlgorithm
     static_assert(std::is_base_of<State, StateC>::value, "Not a valid State class as template parameter");
 public:
     virtual void run() = 0;
-    virtual arma::vec getWeights() = 0;
-    virtual Policy<ActionC, StateC>* getPolicy() = 0;
     virtual ~IRLAlgorithm() { }
+
+
 
 
 };
