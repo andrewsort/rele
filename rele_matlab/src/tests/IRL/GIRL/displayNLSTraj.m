@@ -14,29 +14,33 @@ xc = 80*xc;
 yc = 0.1*yc;
 zc = 0.1*zc;
 
-%% plot trajectories of imitator
+%% list algorithms
 
-titles{1} = 'Imitator 1 -Normalization: None';
-titles{2} = 'Imitator 2 -Normalization: Log Disparity';
+%Girl
+alg{1} = 'GIRL';
+alg{2} = 'ExpectedDeltaIRL';
+
 lastindex = 2;
 
 
+%% Plot stuff
 for i = 1:lastindex
-
-    csv = csvread(['/tmp/ReLe/nls/GIRL/TrajectoriesImitator', num2str(i-1) '.txt']);
+    % plot trajectories of imitator
+    csv = csvread(['/tmp/ReLe/nls/', alg{i}, '/TrajectoriesImitator0.txt']);
     traj = readDataset(csv);
-
+    
     figure(i)
-    title(titles{i})
+    subplot(3, 1, 1);
+    title(['Trajectories -', alg{i}])
     xlabel('t')
     ylabel('x1')
     zlabel('x2')
     
     hold on;
     mesh(xc, yc, zc, 'FaceColor','none', 'EdgeColor','red')
-
+    
     for episode = 1:step:size(traj,1)
-
+        
         if(size(traj(episode).x, 2) == 1)
             plot(traj(episode).x);
         else if(size(traj(episode).x, 2) == 2)
@@ -44,52 +48,49 @@ for i = 1:lastindex
             end
         end
     end
-
-end
-
-%% plot trajectories of expert
-csv = csvread('/tmp/ReLe/nls/GIRL/TrajectoriesExpert.txt');
-traj = readDataset(csv);
-
-figure(lastindex + 1)
-title('Expert')
-xlabel('t')
-ylabel('x1')
-zlabel('x2')
-
-hold on;
-mesh(xc, yc, zc, 'FaceColor','none', 'EdgeColor','red')
-
-for episode = 1:step:size(traj,1)
     
-    if(size(traj(episode).x, 2) == 1)
-        plot(traj(episode).x);
-    else if(size(traj(episode).x, 2) == 2)            
-            plot3(1:size(traj(episode).x,1), traj(episode).x(:, 1), traj(episode).x(:,2));
+    
+    
+    % plot trajectories of expert
+    csv = csvread(['/tmp/ReLe/nls/', alg{i}, '/TrajectoriesExpert.txt']);
+    traj = readDataset(csv);
+    
+    subplot(3, 1,2);
+    title(['Expert -', alg{i}])
+    xlabel('t')
+    ylabel('x1')
+    zlabel('x2')
+    
+    hold on;
+    mesh(xc, yc, zc, 'FaceColor','none', 'EdgeColor','red')
+    
+    for episode = 1:step:size(traj,1)
+        
+        if(size(traj(episode).x, 2) == 1)
+            plot(traj(episode).x);
+        else if(size(traj(episode).x, 2) == 2)
+                plot3(1:size(traj(episode).x,1), traj(episode).x(:, 1), traj(episode).x(:,2));
+            end
         end
     end
-end
-
-
-%% Plot recovered reward Function
-W = load('/tmp/ReLe/nls/GIRL/Weights.txt' , '-ascii');
-
-for k = 1:lastindex
     
-w = W(:, k);
-
-[X,Y] = meshgrid(-10:0.1:10);
-
-Z = zeros(size(X));
-
-for i = 1:length(X)
-    for j = 1:length(X)
-        Z(i, j) = w'*basis_krbf(5,[-10, 10; -10, 10], [X(i, j); Y(i, j)]);
+    
+    % Plot recovered reward Function
+    w = load(['/tmp/ReLe/nls/', alg{i}, '/Weights.txt'] , '-ascii');
+    
+    [X,Y] = meshgrid(-10:0.1:10);
+    
+    Z = zeros(size(X));
+    
+    for l = 1:length(X)
+        for j = 1:length(X)
+            Z(l, j) = w'*basis_krbf(5,[-10, 10; -10, 10], [X(l, j); Y(l, j)]);
+        end
+        
     end
-
-end
-
-figure(lastindex + 1 +k)
-mesh(Z)
-title(titles{k})
+    
+    subplot(3, 1,3);
+    mesh(Z)
+    title(['weights - ', alg{i}]);
+    
 end
