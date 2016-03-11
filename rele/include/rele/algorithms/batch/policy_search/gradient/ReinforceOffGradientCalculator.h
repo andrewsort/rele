@@ -139,6 +139,8 @@ public:
         // compute mean values
         gradient /= arma::sum(iw_ep);
 
+        return gradient;
+
     }
 
     virtual ~ReinforceBaseOffGradientCalculator()
