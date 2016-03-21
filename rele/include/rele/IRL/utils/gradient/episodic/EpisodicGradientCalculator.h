@@ -57,14 +57,13 @@ protected:
 
 };
 
+}
+
 #define USING_EPISODIC_CALCULATORS_MEMBERS(ActionC, StateC) \
 	typedef EpisodicGradientCalculator<ActionC, StateC> Base; \
 	using Base::gamma; \
 	using Base::theta; \
 	using Base::phi; \
 	using Base::dist;
-
-
-}
 
 #endif /* INCLUDE_RELE_IRL_UTILS_EPISODIC_GRADIENT_EPISODICGRADIENTCALCULATOR_H_ */
