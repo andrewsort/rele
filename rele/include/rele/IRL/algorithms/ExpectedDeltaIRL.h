@@ -24,7 +24,7 @@
 #ifndef INCLUDE_RELE_IRL_ALGORITHMS_EXPECTEDDELTAIRL_H_
 #define INCLUDE_RELE_IRL_ALGORITHMS_EXPECTEDDELTAIRL_H_
 
-#include "../utils/StepBasedHessianCalculatorFactory.h"
+#include "rele/IRL/utils/StepBasedHessianCalculatorFactory.h"
 #include "rele/IRL/utils/StepBasedGradientCalculatorFactory.h"
 #include "rele/IRL/algorithms/LinearIRLAlgorithm.h"
 
