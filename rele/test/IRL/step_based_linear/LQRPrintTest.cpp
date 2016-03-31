@@ -53,13 +53,14 @@ int main(int argc, char *argv[])
 
     if(argc != 4)
     {
-        std::cout << "Error, you must give the baseline, the number of episodes, and index type" << std::endl;
+        std::cout << "Error, you must give the policy, the baseline, the number of episodes, and index" << std::endl;
         return -1;
     }
 
-    std::string baseline(argv[1]);
-    std::string episodes(argv[2]);
-    std::string testN(argv[3]);
+    std::string policyName(argv[1]);
+    std::string baseline(argv[2]);
+    std::string episodes(argv[3]);
+    std::string testN(argv[4]);
 
     FileManager fm("lqrPrint/" + baseline + "/" + episodes  + "/" + testN);
     fm.createDir();
@@ -68,6 +69,13 @@ int main(int argc, char *argv[])
 
     IrlGrad atype = IrlGrad::REINFORCE_BASELINE;
     IrlHess htype;
+    bool isStateDependant = false;
+
+    if(policyName == "normal")
+    	isStateDependant = false;
+    else if(policyName == "stateDep")
+    	isStateDependant = true;
+
 
     if(baseline == "normal")
         htype = IrlHess::REINFORCE_BASELINE;
@@ -119,10 +127,20 @@ int main(int argc, char *argv[])
     arma::vec p = K.diag();
 
     // Create expert policy
-    MVNStateDependantStddevPolicy expertPolicy(phi, phiStdDev, stdDevW);
-    /*arma::mat SigmaExpert(dim, dim, arma::fill::eye);
-    SigmaExpert *= 0.1;
-    MVNPolicy expertPolicy(phi, SigmaExpert);*/
+    DifferentiablePolicy<DenseAction, DenseState>* pol;
+
+    if(isStateDependant)
+    {
+    	pol = new MVNStateDependantStddevPolicy(phi, phiStdDev, stdDevW);
+    }
+    else
+	{
+    	arma::mat SigmaExpert(dim, dim, arma::fill::eye);
+    	SigmaExpert *= 0.1;
+    	pol = new MVNPolicy(phi, SigmaExpert);
+	}
+
+    DifferentiablePolicy<DenseAction, DenseState>& expertPolicy = *pol;
     expertPolicy.setParameters(p);
 
     std::cout << "Rewards: ";
@@ -223,10 +241,9 @@ int main(int argc, char *argv[])
     valuesFs.save(fm.addPath("Fs.txt"), arma::raw_ascii);
     valuesE.save(fm.addPath("E.txt"), arma::raw_ascii);
 
-    /*std::ofstream ofs(fm.addPath("Trajectories.txt"));
-    data.writeToStream(ofs);*/
-
     std::cout << "Work complete" << std::endl;
+
+    delete pol;
 
 
     return 0;
