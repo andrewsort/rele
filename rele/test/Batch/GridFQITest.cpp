@@ -27,17 +27,11 @@
 #include "rele/policy/q_policy/e_Greedy.h"
 #include "rele/algorithms/batch/td/DoubleFQI.h"
 #include "rele/algorithms/batch/td/W-FQI.h"
-#include "rele/algorithms/td/Q-Learning.h"
 #include "rele/approximators/features/DenseFeatures.h"
 #include "rele/core/FiniteMDP.h"
 #include "rele/generators/GridWorldGenerator.h"
-#include "rele/approximators/regressors/nn/FFNeuralNetwork.h"
-#include "rele/approximators/regressors/nn/FFNeuralNetworkEnsemble.h"
 #include "rele/approximators/basis/IdentityBasis.h"
-#include "rele/core/logger/BatchDatasetLogger.h"
 #include "rele/approximators/regressors/trees/KDTree.h"
-#include "rele/approximators/regressors/trees/ExtraTree.h"
-#include "rele/approximators/regressors/trees/ExtraTreeEnsemble.h"
 
 #include <iostream>
 
@@ -54,7 +48,6 @@ int main(int argc, char *argv[])
     FiniteMDP&& mdp = generator.getMDP(gamma);
 
     unsigned int nActions = mdp.getSettings().actionsNumber;
-    unsigned int nStates = mdp.getSettings().statesNumber;
 
     BasisFunctions bfs;
     bfs = IdentityBasis::generate(2);
@@ -66,27 +59,21 @@ int main(int argc, char *argv[])
     KDTree<arma::vec, arma::vec> QRegressorA(phi, defaultNode, 1, 1);
     KDTree<arma::vec, arma::vec> QRegressorB(phi, defaultNode, 1, 1);
 
-    FQI<FiniteState> batchAgent(QRegressorA, nActions, 1e-8);
+    FQI batchAgent(QRegressorA, nActions, 1e-8);
     //DoubleFQI<FiniteState> batchAgent(QRegressorA, QRegressorB, nActions, 1e-8);
     //FiniteW_FQI batchAgent(QRegressorA, nStates, nActions, 1e-8);
 
-    auto&& core = buildBatchCore(mdp, batchAgent);
+    std::string fileName = "gw.log";
+    FileManager fm("gw", "qLearning");
+    ifstream is(fm.addPath(fileName));
+    Dataset<FiniteAction, DenseState> data;
+    data.readFromStream(is);
+    is.close();
 
-    core.getSettings().nEpisodes = 100;
-    FileManager fm("gw", "fqi");
-    fm.createDir();
-    fm.cleanDir();
-    std::string fileName = fm.addPath("gwFQI.txt");
-    core.getSettings().agentLogger = new BatchAgentPrintLogger<FiniteAction, FiniteState>();
-    core.getSettings().datasetLogger = new WriteBatchDatasetLogger<FiniteAction, FiniteState>(fm.addPath("gw.txt"));
-    core.getSettings().episodeLength = 1000;
-    core.getSettings().maxBatchIterations = 100;
+    auto&& core = buildBatchOnlyCore(data, batchAgent);
+    core.getSettings().maxBatchIterations = 1;
 
-    arma::mat Q(nStates, nActions, arma::fill::zeros);
-    e_Greedy policy;
-    policy.setQ(&Q);
-
-    core.run(policy);
+    core.run(mdp.getSettings());
 
     return 0;
 }
