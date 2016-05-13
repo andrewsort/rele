@@ -58,6 +58,7 @@ using namespace ReLe;
 int main(int argc, char *argv[])
 {
     int nbEpisodes = 10000;
+    unsigned int degree = 4;
 
     FileManager fm("lqr", "approximateBayesian");
     fm.createDir();
@@ -121,7 +122,7 @@ int main(int argc, char *argv[])
     Tiles* tiles = new CenteredLogTiles(ranges, tilesN);
 
     DenseTilesCoder phiImitator(tiles, dim);*/
-    BasisFunctions basisImitator = PolynomialFunction::generate(3, dim);
+    BasisFunctions basisImitator = PolynomialFunction::generate(degree, dim);
     //BasisFunctions basisImitator = IdentityBasis::generate(dim);
     //basisImitator.erase(basisImitator.begin());
     SparseFeatures phiImitator(basisImitator, dim);
@@ -201,7 +202,7 @@ int main(int argc, char *argv[])
     arma::mat theta = alg.getParameters();
 
 
-    PrincipalComponentAnalysis featureSelector(0.9, false);
+    PrincipalComponentAnalysis featureSelector(0.90, false);
 
     featureSelector.createFeatures(theta);
 
