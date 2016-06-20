@@ -27,7 +27,6 @@
 #include "rele/algorithms/td/DenseSARSA.h"
 
 #include "rele/environments/MountainCar.h"
-#include "rele/environments/CarOnHill.h"
 
 #include "rele/approximators/features/DenseFeatures.h"
 #include "rele/approximators/features/TilesCoder.h"
